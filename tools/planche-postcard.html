@@ -74,6 +74,7 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:28px}
 <label class="chk"><input type="checkbox" id="dashes" checked> Cut dashes</label>
 </div>
 
+<div class="row"><label class="chk"><input type="checkbox" id="hires"> High resolution ×3 (<span id="hv"></span>)</label></div>
 <button class="btn full" id="exp">Save image</button>
 <div id="out"></div>
 <p class="note">Preview is shrunk (thin lines look lighter than in the saved image): tap it to zoom. Photos never leave your iPhone. To print, import the image into Photos, then use the borderless postcard size in Canon SELPHY Photo Layout or AirPrint, with automatic crop/fit off.</p>
@@ -118,9 +119,11 @@ function dashes(X,Y,w,h){
   for(let a=X+e;a<X+w-e;a+=d+p){const n=Math.min(d,X+w-e-a);x.fillRect(a,Y-1,n,1);x.fillRect(a,Y+h,n,1);}
   for(let a=Y+e;a<Y+h-e;a+=d+p){const n=Math.min(d,Y+h-e-a);x.fillRect(X-1,a,1,n);x.fillRect(X+w,a,1,n);}
 }
-function render(){
+function render(k=1){
   const [W,H]=$("#size").value.split("x").map(Number);
-  c.width=W;c.height=H;
+  c.width=W*k;c.height=H*k;
+  x.setTransform(k,0,0,k,0,0);
+  $("#hv").textContent=(W*3)+"×"+(H*3)+" px";
   x.imageSmoothingQuality="high";
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
   const b=+$("#border").value, marks=$("#marks").checked, dsh=$("#dashes").checked;
@@ -172,7 +175,7 @@ function syncSeg(){
 }
 document.querySelectorAll("#nSeg button").forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;syncSeg();buildSlots();render()});
 document.querySelectorAll("#laySeg button").forEach(b=>b.onclick=()=>{S.lay=b.dataset.l;syncSeg();render()});
-["size","border","marks","dashes"].forEach(id=>$("#"+id).addEventListener("input",render));
+["size","border","marks","dashes"].forEach(id=>$("#"+id).addEventListener("input",()=>render()));
 $("#multi").onchange=async e=>{
   const fs=[...e.target.files].slice(0,S.n);
   for(let i=0;i<fs.length;i++){try{S.imgs[i]=await load(fs[i])}catch(_){}}
@@ -180,11 +183,14 @@ $("#multi").onchange=async e=>{
 };
 $("#rotAll").onclick=()=>{S.rot=S.rot.map(r=>(r+1)%4);buildSlots();render()};
 $("#exp").onclick=()=>{
-  render();
+  const hi=$("#hires").checked;
+  render(hi?3:1);
   c.toBlob(async blob=>{
+    render(1);
+    if(!blob){alert("Your iPhone could not create an image this large. Turn off High resolution and try again.");return}
     const d=new Date(),z=n=>String(n).padStart(2,"0");
     const stamp=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"_"+z(d.getHours())+"-"+z(d.getMinutes())+"-"+z(d.getSeconds());
-    const f=new File([blob],"postcard_"+stamp+".jpg",{type:"image/jpeg"});
+    const f=new File([blob],"postcard_"+stamp+(hi?"_hires":"")+".jpg",{type:"image/jpeg"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){
       try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}
     }
