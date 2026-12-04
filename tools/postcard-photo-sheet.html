@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Postcard Photo Sheet">
-<meta name="description" content="Create a printable postcard photo sheet with 2 or 4 photos. Choose postcard or 4×6-inch size, adjust borders, crop or fit each photo, and save at standard or high resolution.">
-<title>Postcard Photo Sheet — 2 or 4 Photos</title>
+<meta name="description" content="Create printable postcard photo sheets with 2 or 4 photos, or notebook-size prints: two photos 85 mm wide or one 13 × 8 cm photo. Adjust borders and save at standard or high resolution.">
+<title>Postcard Photo Sheet — Postcard and Notebook Prints</title>
 <style>
 :root{--bg:#eceae4;--fg:#1d1d1b;--mut:#66645e;--card:#fbfaf7;--bd:#cfccc3;--ac:#1f3d36;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--mut:#9a988f;--card:#222220;--bd:#3a3a36;--ac:#9fd0c0;--acfg:#10201b;color-scheme:dark}}
@@ -16,19 +16,21 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.3 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
 main{max-width:520px;margin:0 auto;padding:10px 12px 24px}
 h1{font:600 18px/1.2 "Iowan Old Style",Georgia,serif;margin:2px 0 8px}
-.stage{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px;display:flex;justify-content:center}
+.stage{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px;display:flex;justify-content:center;margin-top:10px}
 canvas{width:100%;max-width:250px;height:auto;display:block;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 .row{margin-top:10px}
 .lbl{font-size:13px;color:var(--mut);margin-bottom:4px;display:flex;justify-content:space-between}
 .flex{display:flex;gap:6px}
 .seg{display:flex;gap:6px}
-.seg button,.slot,.btn,select{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;min-height:38px}
+.seg button,.slot,.btn,select,input[type=number]{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;min-height:38px}
+input[type=number]{font-size:16px;width:100%}
 .seg button{flex:1}
 #nSeg{flex:0 0 100px}
 #laySeg{flex:1}
 .seg button[aria-pressed="true"]{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
 .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .slots.two{grid-template-columns:repeat(2,1fr)}
+.slots.one{grid-template-columns:1fr}
 .slot{text-align:center;cursor:pointer;position:relative;overflow:hidden;display:block}
 .slot.rot{min-height:34px;padding:5px 4px}
 .slot.ok{border-color:var(--ac);font-weight:600}
@@ -44,17 +46,22 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:28px}
 #out img{width:100%;margin-top:8px;border-radius:4px}
 #out p{font-size:13px;color:var(--mut);margin:8px 0 0}
 .note{font-size:12px;color:var(--mut);margin:10px 0 0}
+#info{font-size:13px;margin:8px 0 0}
 </style>
 </head>
 <body>
 <main>
 <h1>Postcard Photo Sheet</h1>
+<div class="seg" id="tabs"><button data-m="grid">Postcard grid</button><button data-m="fn">Field Note size</button></div>
+<p class="note" id="help" style="margin-top:6px"><b>Postcard grid:</b> 2 or 4 equal photos that fill the card, each in a fixed frame (crop or show the whole photo).<br><b>Field Note size:</b> fixed-size prints: two photos 85 mm wide (height follows each photo’s ratio), or a single 13×8 cm photo.</p>
 <div class="stage"><canvas id="c"></canvas></div>
+<p class="note" id="info"></p>
 
-<div class="row flex">
+<div id="gridCtl" class="row flex">
 <div class="seg" id="nSeg"><button data-n="2">2 photos</button><button data-n="4">4</button></div>
 <div class="seg" id="laySeg"><button data-l="stack">Stacked</button><button data-l="side">Side by side</button></div>
 </div>
+<div id="fnCtl" class="row seg"><button data-c="2">2 photos</button><button data-c="1">1 photo (13×8 cm)</button></div>
 
 <div class="row"><div class="slots" id="slots"></div></div>
 <div class="row flex">
@@ -67,8 +74,15 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:28px}
 <option value="1200x1800">4×6 in: 1200×1800 px</option>
 </select></div>
 
-<div class="row"><div class="lbl"><span>White border</span><span id="bv"></span></div>
+<div id="gB" class="row"><div class="lbl"><span>White border</span><span id="bv"></span></div>
 <input type="range" id="border" min="0" max="100" step="2" value="30"></div>
+
+<div id="fB">
+<div class="row" id="fwRow"><div class="lbl"><span>Print width (mm), height follows each photo’s ratio</span></div>
+<input type="number" id="fw" value="85" min="30" max="100" step="1" inputmode="decimal"></div>
+<div class="row"><div class="lbl"><span>White border</span><span id="fbv"></span></div>
+<input type="range" id="fborder" min="0" max="12" step="0.5" value="3"></div>
+</div>
 
 <div class="row flex">
 <label class="chk"><input type="checkbox" id="marks" checked> Corner marks</label>
@@ -78,13 +92,14 @@ input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:28px}
 <div class="row"><label class="chk"><input type="checkbox" id="hires"> High resolution ×3 (<span id="hv"></span>)</label></div>
 <button class="btn full" id="exp">Save image</button>
 <div id="out"></div>
-<p class="note">Preview is shrunk (thin lines look lighter than in the saved image): tap it to zoom. Photos never leave your iPhone. To print, import the image into Photos, then choose the matching postcard or 4×6-inch size with automatic crop/fit off.</p>
+<p class="note">Preview is shrunk (thin lines look lighter than in the saved image): tap it to zoom. Photos never leave your iPhone. To print, import the image into Photos, then use the borderless postcard size in Canon SELPHY Photo Layout or AirPrint, with automatic crop/fit off.</p>
 </main>
 <script>
 const $=s=>document.querySelector(s);
 const c=$("#c"),x=c.getContext("2d");
-const S={n:4,lay:"stack",imgs:[null,null,null,null],rot:[0,0,0,0],fit:[false,false,false,false]};
-const M=40,G=40;
+const S={mode:"grid",fc:2,n:4,lay:"stack",imgs:[null,null,null,null],rot:[0,0,0,0],fit:[false,false,false,false]};
+const M=40,G=40,MM=300/25.4;
+const N=()=>S.mode==="fn"?S.fc:S.n;
 
 function geom(W,H){
   const cols=S.n===4?2:(S.lay==="side"?2:1);
@@ -96,6 +111,24 @@ function geom(W,H){
     out.push({X:ox+(i%cols)*(cw+G),Y:oy+Math.floor(i/cols)*(ch+G),w:cw,h:ch});
   }
   return out;
+}
+/* Field Note mode: fixed print width, height follows each photo's ratio, always 2 prints stacked. */
+function ratio(i){
+  const im=S.imgs[i];
+  if(!im) return 1.5;
+  return S.rot[i]%2?im.height/im.width:im.width/im.height;
+}
+function fnGeom(W,H){
+  if(S.fc===1){const w=Math.round(80*MM),h=Math.round(130*MM);return {cells:[{X:Math.floor((W-w)/2),Y:Math.floor((H-h)/2),w,h}],b:Math.round(+$("#fborder").value*MM),f:1,w,hh:[h]};}
+  let wo=Math.min(Math.max(+$("#fw").value||85,30),(W-2*M)/MM)*MM;
+  let b=Math.min(+$("#fborder").value*MM,(wo-40)/2);
+  const hs=[0,1].map(i=>(wo-2*b)/ratio(i)+2*b);
+  const avail=H-2*M-G,sum=hs[0]+hs[1],f=sum>avail?avail/sum:1;
+  const w=Math.round(wo*f),bb=Math.round(b*f);
+  const hh=[0,1].map(i=>Math.round((w-2*bb)/ratio(i))+2*bb);
+  const total=hh[0]+G+hh[1];
+  const ox=Math.floor((W-w)/2),oy=Math.floor((H-total)/2);
+  return {cells:[{X:ox,Y:oy,w,h:hh[0]},{X:ox,Y:oy+hh[0]+G,w,h:hh[1]}],b:bb,f,w,hh};
 }
 function cover(img,X,Y,w,h,rot,fit){
   const iw=img.width,ih=img.height,odd=rot%2===1;
@@ -127,11 +160,25 @@ function render(k=1){
   $("#hv").textContent=(W*3)+"×"+(H*3)+" px";
   x.imageSmoothingQuality="high";
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
-  const b=+$("#border").value, marks=$("#marks").checked, dsh=$("#dashes").checked;
-  $("#bv").textContent=(b/300*25.4).toFixed(1)+" mm";
-  geom(W,H).forEach((r,i)=>{
-    const px=r.X+b,py=r.Y+b,pw=r.w-2*b,ph=r.h-2*b,img=S.imgs[i];
-    if(img){cover(img,px,py,pw,ph,S.rot[i],S.fit[i])}
+  const fn=S.mode==="fn";
+  const marks=$("#marks").checked, dsh=$("#dashes").checked;
+  $("#bv").textContent=(+$("#border").value/MM).toFixed(1)+" mm";
+  $("#fbv").textContent=(+$("#fborder").value).toFixed(1)+" mm";
+  let L;
+  if(fn){
+    L=fnGeom(W,H);
+    const mm=v=>(v/MM).toFixed(1);
+    let t=S.fc===1?"Print: "+mm(L.w)+"×"+mm(L.hh[0])+" mm":"Prints: "+mm(L.w)+"×"+mm(L.hh[0])+" mm and "+mm(L.w)+"×"+mm(L.hh[1])+" mm";
+    if(L.f<1) t+=". Scaled down to fit two on the card: rotate portrait photos (⟳) to keep a larger size.";
+    $("#info").textContent=t;
+  }else{
+    L={cells:geom(W,H),b:+$("#border").value};
+    $("#info").textContent="";
+  }
+  $("#info").style.display=fn?"":"none";
+  L.cells.forEach((r,i)=>{
+    const b=L.b,px=r.X+b,py=r.Y+b,pw=r.w-2*b,ph=r.h-2*b,img=S.imgs[i];
+    if(img){cover(img,px,py,pw,ph,S.rot[i],fn&&S.fc===2?false:S.fit[i])}
     else{
       x.fillStyle="#e6e4de";x.fillRect(px,py,pw,ph);
       x.fillStyle="#8a877e";x.font="600 90px sans-serif";x.textAlign="center";x.textBaseline="middle";
@@ -150,9 +197,10 @@ async function setSlot(i,f){
   buildSlots();render();
 }
 function buildSlots(){
-  const el=$("#slots");el.innerHTML="";
-  el.className="slots"+(S.n===2?" two":"");
-  for(let i=0;i<S.n;i++){
+  const el=$("#slots"),n=N(),fn=S.mode==="fn"&&S.fc===2;
+  el.innerHTML="";
+  el.className="slots"+(n===2?" two":n===1?" one":"");
+  for(let i=0;i<n;i++){
     const l=document.createElement("label");
     l.className="slot"+(S.imgs[i]?" ok":"");
     l.append((S.imgs[i]?"✓ ":"")+"Photo "+(i+1));
@@ -161,13 +209,13 @@ function buildSlots(){
     inp.onchange=()=>{if(inp.files[0])setSlot(i,inp.files[0])};
     l.append(inp);el.append(l);
   }
-  for(let i=0;i<S.n;i++){
+  for(let i=0;i<n;i++){
     const b=document.createElement("button");
     b.className="slot rot";b.textContent="⟳ "+(S.rot[i]*90)+"°";
     b.onclick=()=>{S.rot[i]=(S.rot[i]+1)%4;buildSlots();render()};
     el.append(b);
   }
-  for(let i=0;i<S.n;i++){
+  if(!fn) for(let i=0;i<n;i++){
     const b=document.createElement("button");
     b.className="slot rot";b.textContent=S.fit[i]?"Whole":"Crop";
     b.onclick=()=>{S.fit[i]=!S.fit[i];buildSlots();render()};
@@ -175,16 +223,26 @@ function buildSlots(){
   }
 }
 function syncSeg(){
+  const fn=S.mode==="fn";
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
   document.querySelectorAll("#nSeg button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.n));
   document.querySelectorAll("#laySeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===S.lay));
+  $("#gridCtl").style.display=fn?"none":"";
+  $("#gB").style.display=fn?"none":"";
+  $("#fB").style.display=fn?"":"none";
+  $("#fnCtl").style.display=fn?"":"none";
+  $("#fwRow").style.display=S.fc===2?"":"none";
+  document.querySelectorAll("#fnCtl button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.c===S.fc));
   $("#laySeg").style.display=S.n===2?"":"none";
   $("#nSeg").style.flex=S.n===2?"0 0 130px":"1";
 }
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;syncSeg();buildSlots();render()});
+document.querySelectorAll("#fnCtl button").forEach(b=>b.onclick=()=>{S.fc=+b.dataset.c;syncSeg();buildSlots();render()});
 document.querySelectorAll("#nSeg button").forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;syncSeg();buildSlots();render()});
 document.querySelectorAll("#laySeg button").forEach(b=>b.onclick=()=>{S.lay=b.dataset.l;syncSeg();render()});
-["size","border","marks","dashes"].forEach(id=>$("#"+id).addEventListener("input",()=>render()));
+["size","border","fborder","fw","marks","dashes"].forEach(id=>$("#"+id).addEventListener("input",()=>render()));
 $("#multi").onchange=async e=>{
-  const fs=[...e.target.files].slice(0,S.n);
+  const fs=[...e.target.files].slice(0,N());
   for(let i=0;i<fs.length;i++){try{S.imgs[i]=await load(fs[i])}catch(_){}}
   buildSlots();render();e.target.value="";
 };
