@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Insta collage">
+<title>Insta collage</title>
+<meta name="claude:search" content="Instagram collage maker. Place one photo, or two photos stacked top and bottom, on a 3:4, 4:5 or 9:16 canvas with an adjustable white border, crop or whole-photo mode and rotation. Exports a high-resolution JPEG named after the photo with _B. Works in the browser on a phone. Also called photo collage or post layout tool.">
+<style>
+:root{--bg:#eceae4;--fg:#1d1d1b;--mut:#66645e;--card:#fbfaf7;--bd:#cfccc3;--ac:#1f3d36;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--mut:#9a988f;--card:#222220;--bd:#3a3a36;--ac:#9fd0c0;--acfg:#10201b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--mut:#9a988f;--card:#222220;--bd:#3a3a36;--ac:#9fd0c0;--acfg:#10201b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.3 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:10px 12px 24px}
+h1{font:600 18px/1.2 "Iowan Old Style",Georgia,serif;margin:2px 0 8px}
+.stage{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px;display:flex;justify-content:center;margin-top:10px}
+canvas{width:100%;max-width:240px;height:auto;display:block;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.row{margin-top:10px}
+.lbl{font-size:13px;color:var(--mut);margin-bottom:4px;display:flex;justify-content:space-between}
+.flex,.seg{display:flex;gap:6px}
+.seg button,.slot,.btn{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;min-height:38px}
+.seg button{flex:1}
+.seg button[aria-pressed="true"]{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+.slots{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.slots.one{grid-template-columns:1fr}
+.slots.three{grid-template-columns:repeat(3,1fr)}
+.slot{text-align:center;cursor:pointer;position:relative;overflow:hidden;display:block}
+.slot.rot{min-height:34px;padding:5px 4px}
+.slot.ok{border-color:var(--ac);font-weight:600}
+.slot input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:28px}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.btn{display:block;text-align:center;background:var(--ac);color:var(--acfg);border-color:var(--ac);font-weight:600;cursor:pointer;position:relative;overflow:hidden;flex:1;min-height:44px}
+.btn.alt{background:var(--card);color:var(--fg);border-color:var(--bd);font-weight:400;min-height:38px}
+.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#out img{width:100%;margin-top:8px;border-radius:4px}
+#out p{font-size:13px;color:var(--mut);margin:8px 0 0}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0}
+#info{font-size:13px;margin:8px 0 0;word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+<h1>Insta collage</h1>
+<div class="seg" id="fmt">
+<button data-f="1080x1440">3:4</button><button data-f="1080x1350">4:5</button><button data-f="1920x1080">16:9 (landscape)</button>
+</div>
+<div class="stage"><canvas id="c"></canvas></div>
+<p class="note" id="info"></p>
+
+<div class="row seg" id="cnt"><button data-n="1">1 photo</button><button data-n="2">2 photos</button><button data-n="3" id="b3">3 photos</button></div>
+<div class="row seg" id="lay"><button data-l="stack">Top / bottom</button><button data-l="side">Side by side</button><button data-l="mix" id="lmix">1 + 2</button></div>
+
+<div class="row"><div class="slots" id="slots"></div></div>
+<div class="row flex">
+<label class="btn alt">Choose several<input type="file" accept="image/*" multiple id="multi"></label>
+<button class="btn alt" id="rotAll">Rotate all 90°</button>
+</div>
+
+<div class="row"><div class="lbl"><span>White border (outside and between photos)</span><span id="bv"></span></div>
+<input type="range" id="border" min="0" max="120" step="2" value="40"></div>
+
+<div class="row"><label class="chk"><input type="checkbox" id="ig"> Instagram resolution (×1) instead of ×2</label>
+<label class="chk"><input type="checkbox" id="png"> Lossless PNG (very large files)</label></div>
+
+<div class="row flex">
+<button class="btn" id="share">Save / Share</button>
+<button class="btn" id="dl">Download file</button>
+</div>
+<p class="note" id="prof"></p>
+<div id="out"></div>
+<p class="note">Tap the preview to zoom. Photos never leave your device. The file is named after the first photo, plus “_B”. If Download does nothing, use Save / Share, then “Save to Files” or “Save Image”.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const c=$("#c"),x=c.getContext("2d",{colorSpace:"display-p3"});
+const S={fmt:"1080x1440",lay:"stack",cnt:1,imgs:[null,null,null],names:["","",""],rot:[0,0,0],fit:[false,false,false]};
+
+function geom(W,H,b){
+  if(S.cnt===1) return [{X:b,Y:b,w:W-2*b,h:H-2*b}];
+  if(S.cnt===3){
+    if(S.lay==="side"){const w=Math.floor((W-4*b)/3),h=H-2*b;return [0,1,2].map(i=>({X:b+i*(w+b),Y:b,w,h}));}
+    if(S.lay==="mix"){const h=Math.floor((H-3*b)/2),w=Math.floor((W-3*b)/2);return [{X:b,Y:b,w:W-2*b,h},{X:b,Y:2*b+h,w,h},{X:2*b+w,Y:2*b+h,w,h}];}
+    const h=Math.floor((H-4*b)/3),w=W-2*b;return [0,1,2].map(i=>({X:b,Y:b+i*(h+b),w,h}));
+  }
+  if(S.lay==="side"){const w=Math.floor((W-3*b)/2),h=H-2*b;return [{X:b,Y:b,w,h},{X:2*b+w,Y:b,w,h}];}
+  const h=Math.floor((H-3*b)/2),w=W-2*b;
+  return [{X:b,Y:b,w,h},{X:b,Y:2*b+h,w,h}];
+}
+function cover(img,X,Y,w,h,rot,fit){
+  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,odd=rot%2===1;
+  const pick=fit?Math.min:Math.max,k=odd?pick(h/iw,w/ih):pick(w/iw,h/ih);
+  x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();
+  x.translate(X+w/2,Y+h/2);x.rotate(rot*Math.PI/2);
+  x.drawImage(img,-iw*k/2,-ih*k/2,iw*k,ih*k);
+  x.restore();
+}
+function fileName(){
+  const n=S.names[0]||S.names[1]||S.names[2]||"collage";
+  return n.replace(/\.[^.]*$/,"")+($("#png").checked?"_B.png":"_B.jpg");
+}
+function render(k=1){
+  const [W,H]=S.fmt.split("x").map(Number);
+  c.width=W*k;c.height=H*k;
+  x.setTransform(k,0,0,k,0,0);
+  x.imageSmoothingQuality="high";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const b=+$("#border").value;
+  $("#bv").textContent=b+" px";
+  geom(W,H,b).forEach((r,i)=>{
+    const img=S.imgs[i];
+    if(img){cover(img,r.X,r.Y,r.w,r.h,S.rot[i],S.fit[i])}
+    else{
+      x.fillStyle="#e6e4de";x.fillRect(r.X,r.Y,r.w,r.h);
+      x.fillStyle="#8a877e";x.font="600 120px sans-serif";x.textAlign="center";x.textBaseline="middle";
+      x.fillText(String(i+1),r.X+r.w/2,r.Y+r.h/2);
+    }
+  });
+  const e=$("#ig").checked?1:2;
+  $("#info").textContent="Saves as "+fileName()+" · "+(W*e)+"×"+(H*e)+" px · canvas "+((x.getContextAttributes&&x.getContextAttributes().colorSpace)||"srgb");
+}
+async function load(f){
+  try{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();return i}
+  catch(e){return await createImageBitmap(f,{imageOrientation:"from-image"})}
+}
+async function setSlot(i,f){
+  try{S.imgs[i]=await load(f);S.names[i]=f.name||""}catch(e){alert("This image could not be read.")}
+  buildSlots();render();
+}
+function buildSlots(){
+  const el=$("#slots");el.innerHTML="";
+  el.className="slots"+(S.cnt===1?" one":S.cnt===3?" three":"");
+  for(let i=0;i<S.cnt;i++){
+    const l=document.createElement("label");
+    l.className="slot"+(S.imgs[i]?" ok":"");
+    l.append((S.imgs[i]?"✓ ":"")+"Photo "+(i+1));
+    const inp=document.createElement("input");
+    inp.type="file";inp.accept="image/*";
+    inp.onchange=()=>{if(inp.files[0])setSlot(i,inp.files[0])};
+    l.append(inp);el.append(l);
+  }
+  for(let i=0;i<S.cnt;i++){
+    const b=document.createElement("button");
+    b.className="slot rot";b.textContent="⟳ "+(S.rot[i]*90)+"°";
+    b.onclick=()=>{S.rot[i]=(S.rot[i]+1)%4;buildSlots();render()};
+    el.append(b);
+  }
+  for(let i=0;i<S.cnt;i++){
+    const b=document.createElement("button");
+    b.className="slot rot";b.textContent=S.fit[i]?"Whole":"Crop";
+    b.onclick=()=>{S.fit[i]=!S.fit[i];buildSlots();render()};
+    el.append(b);
+  }
+}
+function syncSeg(){
+  document.querySelectorAll("#fmt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===S.fmt));
+  document.querySelectorAll("#cnt button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.cnt));
+  document.querySelectorAll("#lay button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===S.lay));
+  $("#lay").style.display=S.cnt>=2?"":"none";
+  $("#lmix").style.display=S.cnt===3?"":"none";
+  const [fw,fh]=S.fmt.split("x").map(Number);
+  $("#b3").style.display=fw>fh?"none":"";
+}
+document.querySelectorAll("#fmt button").forEach(b=>b.onclick=()=>{const [pw,ph]=S.fmt.split("x").map(Number);S.fmt=b.dataset.f;const [fw,fh]=S.fmt.split("x").map(Number);if((fw>fh)!==(pw>ph))S.lay=fw>fh?"side":"stack";if(fw>fh&&S.cnt===3){S.cnt=2;buildSlots()}syncSeg();render()});
+document.querySelectorAll("#lay button").forEach(b=>b.onclick=()=>{S.lay=b.dataset.l;syncSeg();render()});
+document.querySelectorAll("#cnt button").forEach(b=>b.onclick=()=>{S.cnt=+b.dataset.n;if(S.cnt!==3&&S.lay==="mix")S.lay="stack";syncSeg();buildSlots();render()});
+["border","ig","png"].forEach(id=>$("#"+id).addEventListener("input",()=>render()));
+$("#multi").onchange=async e=>{
+  const fs=[...e.target.files].slice(0,S.cnt);
+  for(let i=0;i<fs.length;i++){try{S.imgs[i]=await load(fs[i]);S.names[i]=fs[i].name||""}catch(_){}}
+  buildSlots();render();e.target.value="";
+};
+$("#rotAll").onclick=()=>{S.rot=S.rot.map(r=>(r+1)%4);buildSlots();render()};
+
+async function showProfile(blob,png){
+  const t=new TextDecoder("latin1").decode(new Uint8Array(await blob.slice(0,300000).arrayBuffer()));
+  const has=png?t.includes("iCCP"):t.includes("ICC_PROFILE");
+  const p3=/D\0?i\0?s\0?p\0?l\0?a\0?y\0? \0?P\0?3/.test(t);
+  $("#prof").textContent="Exported color profile: "+(has?(p3?"Display P3 embedded":"embedded, name not recognized (probably sRGB)"):"none embedded (viewers assume sRGB)");
+}
+async function makeFile(){
+  render($("#ig").checked?1:2);
+  const png=$("#png").checked;
+  const blob=await new Promise(r=>png?c.toBlob(r,"image/png"):c.toBlob(r,"image/jpeg",0.98));
+  render(1);
+  if(!blob){alert("Your device could not create an image this large. Tick “Instagram resolution” and try again.");return null}
+  showProfile(blob,png);
+  return new File([blob],fileName(),{type:blob.type});
+}
+$("#share").onclick=async()=>{
+  const f=await makeFile();if(!f)return;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}
+  }
+  const u=URL.createObjectURL(f);
+  $("#out").innerHTML="<p>Press and hold the image, then choose “Add to Photos”.</p><img src=\""+u+"\" alt=\"Collage ready to post\">";
+};
+$("#dl").onclick=async()=>{
+  const f=await makeFile();if(!f)return;
+  const u=URL.createObjectURL(f),a=document.createElement("a");
+  a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),30000);
+};
+c.onclick=()=>{c.style.maxWidth=c.style.maxWidth==="none"?"240px":"none"};
+syncSeg();buildSlots();render();
+</script>
+</body>
+</html>
